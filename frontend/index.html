@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoltPoint — EV Charging Station Finder &amp; Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M13 2 L4 14 H11 L10 22 L20 9 H13 L13 2 Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand__name">VoltPoint</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Primary">
+      <button class="tab is-active" data-tab="stations" role="tab" aria-selected="true">Find Stations</button>
+      <button class="tab" data-tab="bookings" role="tab" aria-selected="false">My Bookings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="app">
+
+  <!-- ============ STATIONS VIEW ============ -->
+  <section id="view-stations" class="view is-active">
+
+    <div class="panel panel--controls">
+      <div class="field field--grow">
+        <label for="searchInput">Search</label>
+        <input id="searchInput" type="text" placeholder="Search by station, city, or address" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="cityFilter">City</label>
+        <select id="cityFilter">
+          <option value="">All cities</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="typeFilter">Charging type</label>
+        <select id="typeFilter">
+          <option value="">Any type</option>
+          <option value="AC">AC</option>
+          <option value="DC">DC</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="connectorFilter">Connector</label>
+        <select id="connectorFilter">
+          <option value="">Any connector</option>
+          <option value="CCS2">CCS2</option>
+          <option value="Type2">Type2</option>
+          <option value="CHAdeMO">CHAdeMO</option>
+        </select>
+      </div>
+      <div class="field field--checkbox">
+        <label class="checkbox">
+          <input type="checkbox" id="availableOnly" />
+          <span>Available only</span>
+        </label>
+      </div>
+      <button id="clearFilters" class="btn btn--ghost btn--small">Clear</button>
+    </div>
+
+    <div class="results-meta">
+      <span id="resultsCount">Loading stations…</span>
+    </div>
+
+    <div id="stationsGrid" class="station-grid" aria-live="polite"></div>
+    <div id="stationsEmpty" class="empty-state hidden">
+      <p><strong>No stations match your filters.</strong></p>
+      <p>Try widening your search or clearing filters.</p>
+    </div>
+  </section>
+
+  <!-- ============ BOOKINGS VIEW ============ -->
+  <section id="view-bookings" class="view">
+    <div class="panel panel--controls">
+      <div class="field">
+        <label for="bookingStatusFilter">Status</label>
+        <select id="bookingStatusFilter">
+          <option value="">All bookings</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <button id="refreshBookings" class="btn btn--ghost btn--small">Refresh</button>
+    </div>
+
+    <div id="bookingsList" class="booking-list" aria-live="polite"></div>
+    <div id="bookingsEmpty" class="empty-state hidden">
+      <p><strong>No bookings yet.</strong></p>
+      <p>Find a station and reserve a charging slot to see it here.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ STATION DETAIL MODAL ============ -->
+<div id="stationModal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="stationModalTitle">
+    <button class="modal__close" data-close="stationModal" aria-label="Close">&times;</button>
+    <div id="stationModalBody"></div>
+  </div>
+</div>
+
+<!-- ============ BOOKING FORM MODAL ============ -->
+<div id="bookingModal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <button class="modal__close" data-close="bookingModal" aria-label="Close">&times;</button>
+    <h2 id="bookingModalTitle">Reserve a charging slot</h2>
+    <p class="modal__subtitle" id="bookingStationLabel"></p>
+
+    <form id="bookingForm" novalidate>
+      <input type="hidden" id="bf_stationId" />
+
+      <div class="form-row">
+        <div class="field">
+          <label for="bf_userName">Full name *</label>
+          <input id="bf_userName" type="text" required />
+          <span class="field-error" id="err_userName"></span>
+        </div>
+        <div class="field">
+          <label for="bf_userPhone">Phone number *</label>
+          <input id="bf_userPhone" type="tel" placeholder="+91-XXXXXXXXXX" required />
+          <span class="field-error" id="err_userPhone"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field field--grow">
+          <label for="bf_userEmail">Email *</label>
+          <input id="bf_userEmail" type="email" required />
+          <span class="field-error" id="err_userEmail"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="bf_date">Date *</label>
+          <input id="bf_date" type="date" required />
+          <span class="field-error" id="err_date"></span>
+        </div>
+        <div class="field">
+          <label for="bf_startTime">Start time *</label>
+          <input id="bf_startTime" type="time" required />
+          <span class="field-error" id="err_startTime"></span>
+        </div>
+        <div class="field">
+          <label for="bf_endTime">End time *</label>
+          <input id="bf_endTime" type="time" required />
+          <span class="field-error" id="err_endTime"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="bf_vehicleType">Vehicle type *</label>
+          <select id="bf_vehicleType" required>
+            <option value="">Select…</option>
+            <option>Car</option>
+            <option>Two-Wheeler</option>
+            <option>Three-Wheeler</option>
+            <option>Bus/Truck</option>
+          </select>
+          <span class="field-error" id="err_vehicleType"></span>
+        </div>
+        <div class="field">
+          <label for="bf_vehicleNumber">Vehicle number *</label>
+          <input id="bf_vehicleNumber" type="text" placeholder="KA09AB1234" required />
+          <span class="field-error" id="err_vehicleNumber"></span>
+        </div>
+        <div class="field">
+          <label for="bf_connectorType">Connector type *</label>
+          <select id="bf_connectorType" required>
+            <option value="">Select…</option>
+          </select>
+          <span class="field-error" id="err_connectorType"></span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <span class="form-error" id="bookingFormError"></span>
+        <button type="button" class="btn btn--ghost" data-close="bookingModal">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="bookingSubmitBtn">Confirm booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ BOOKING DETAIL / EDIT MODAL ============ -->
+<div id="bookingDetailModal" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingDetailTitle">
+    <button class="modal__close" data-close="bookingDetailModal" aria-label="Close">&times;</button>
+    <div id="bookingDetailBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/api.js"></script>
+<script src="js/stations.js"></script>
+<script src="js/bookings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
