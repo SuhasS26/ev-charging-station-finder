@@ -1,0 +1,17 @@
+{
+  "name": "ev-charging-backend",
+  "version": "1.0.0",
+  "description": "Backend API for EV Charging Station Finder & Booking application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["ev", "charging", "express", "nodejs"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
